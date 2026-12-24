@@ -1,6 +1,6 @@
 // 画面。データは store.js、空と形は sky.js。夜の自動が書いた文も入るので、画面に入れる文字は必ず esc() を通す。
 const store=createStore({storage:localStorage,uuid:()=>crypto.randomUUID(),fetch:(u,o)=>fetch(u,o)});
-const G={talk:'話す・書く・調べる',work:'作業を任せる',pic:'画像・動画',voice:'声・音楽'},OFF=['','まだ使えない','引退'],TABS=[['today','今日'],['book','図鑑'],['model','モデル'],['tech','技'],['find','さがす']];
+const G={talk:'話す・書く・調べる',work:'作業を任せる',pic:'画像・動画',voice:'声・音楽'},OFF=['','まだ使えない','引退'],TABS=[['today','今日'],['book','図鑑'],['model','モデル'],['tech','学ぶ'],['find','さがす']];
 const ERR={config:'「俺の一日」を、このスマホの同じブラウザで1度ひらいてください。',auth:'合言葉が違います。「さがす」の下の設定を見てください。',offline:'つながりません。前に読んだ内容を出しています。',none:'消えていた項目があり、送れませんでした。',bad:'送れない内容がありました。'};
 const $=s=>document.querySelector(s),v=$('#v'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),md=d=>`${+d.slice(5,7)}月${+d.slice(8)}日`;
 let D=store.data(),err='',note='',tab='today',k=0,g='',sel='',vs='',pick=false,more=false,tk=0,open='',query='',shown='';
@@ -20,19 +20,19 @@ const best=()=>Math.max(...D.cards.map(x=>x.pt||0));
 const seen=a=>!a.seen?'<span class="old">まだ</span>':md(a.seen)+(days(a.seen,D.today)>30?'<span class="old">　古いかも</span>':'');
 const facts=a=>`${a.warn?`<p class="warn">${esc(a.warn)}</p>`:''}<dl>${rowOf('正体',esc(a.kind))}${rowOf('使える？',esc(a.use))}${rowOf('得意',a.ok.length&&li(a.ok))}${rowOf('苦手',a.ng.length&&li(a.ng))}${rowOf('総合評価',a.pt&&`${a.pt}<small>　第三者の点${a.ptDay?`（${md(a.ptDay)}）`:''}。図鑑の中の最高は${best()}</small>`)}${rowOf('値段',a.price&&esc(a.price)+(/^入力/.test(a.price)?'<small>　アプリに組み込む時の、100万トークンあたり</small>':''))}${rowOf('分からない',esc(a.unk))}${rowOf('登場',esc(a.rel))}${rowOf('出どころ',links(a.src))}${rowOf('確かめた日',seen(a))}</dl>`;
 // 1行は「見出し：説明」。閉じている時は見出しだけ
-const hot=(a,full)=>a.hot?.length?`<h2>ここが画期的</h2><ul class="hot">${a.hot.map(x=>{const i=x.indexOf('：');return`<li><b>${esc(i<0?x:x.slice(0,i))}</b>${full&&i>0?`<span>${esc(x.slice(i+1))}</span>`:''}</li>`}).join('')}</ul>`:'';
+const hot=(a,full)=>a.hot?.length?`<h2>ここが画期的</h2><ul class="hot">${a.hot.map(x=>{const i=x.indexOf('：');return`<li><b>${esc(i<0?x:x.slice(0,i))}</b>${full&&i>0?`<span>${esc(x.slice(i+1))}</span>`:''}</li>`}).join('')}</ul>${full?toLessons(a.hot.join(),2):''}`:'';
 const small=a=>`<button class="row ${a.off?'off':''}" data-o="${esc(a.id)}">${mini(a)}<span><b>${esc(a.n)}</b><small>${esc(a.by)}・${esc(a.kind.replace(/（.*/,''))}</small></span><small>${OFF[a.off]}</small></button>`;
 const item=x=>`<button class="item" data-n="${esc(x.id)}"><small>${md(x.date)}　${esc(x.p)}</small>${esc(x.h)}</button>`;
 
 function newsPage(x,foot){const a=by(x.a);show(a);
-return`<div class="enter"><div class="verdict ${x.c}"><i></i>${esc(x.p)}</div><h1>${esc(x.h)}</h1><p>${esc(x.t)}</p>${x.y?`<p class="you">${esc(x.y)}</p>`:''}</div>${more?`<dl>${rowOf('この話の出どころ',links(x.src))}</dl>${a?`<h2>${esc(a.n)} のカード</h2>${hot(a,true)}${facts(a)}`:''}`:''}${foot(`<button data-more>${more?'閉じる':'くわしく'}</button>${heart('news',x)}`)}`}
+return`<div class="enter"><div class="verdict ${x.c}"><i></i>${esc(x.p)}</div><h1>${esc(x.h)}</h1><p>${esc(x.t)}</p>${x.y?`<p class="you">${esc(x.y)}</p>`:''}</div>${toLessons(x.h+x.t)}${more?`<dl>${rowOf('この話の出どころ',links(x.src))}</dl>${a?`<h2>${esc(a.n)} のカード</h2>${hot(a,true)}${facts(a)}`:''}`:''}${foot(`<button data-more>${more?'閉じる':'くわしく'}</button>${heart('news',x)}`)}`}
 const isLate=()=>!D.night||days(D.night,D.today)>1;   // 夜の自動が丸1日以上止まっている
 function todayPage(){
 if(open){const x=newsOf(open);if(x)return newsPage(x,b=>`<div class="act">${b}<button data-back>戻る</button></div>`);open=''}
 const N=D.news,late=isLate(),x=N[k];
 if(x)return newsPage(x,b=>`<div class="step" role="img" aria-label="${N.length}件中${k+1}件目">${N.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><div class="act">${b}<button data-k="${k-1}" ${k?'':'disabled'}>← 前へ</button><button data-k="${k+1}">${k<N.length-1?'次へ':'終わる'} →</button></div>`);
 const t=D.techs[0];show(null);
-return`<div class="enter"><h1>${late?'まだ調べられていません。':N.length?'今日はここまで。':'今日は、覚えることなし。'}</h1><p class="sub">${late?'新しい変化があっても、ここには出ていません。':N.length?`${md(D.night)}の朝までの分に、追いついています。`:'大きな変化はありません。いつもの道具のままで大丈夫。'}</p>${N.length?`<div class="pager"><button data-k="${N.length-1}">← 前へ</button>${N.length>1?'<button data-k="0">最初から見る</button>':''}</div>`:''}</div>${t?`<h2>今日の1技</h2><button class="item" data-t="tech">${esc(t.h)}</button>`:''}${D.past.length?`<h2>これまでの変化</h2>${D.past.map(item).join('')}`:''}`}
+return`<div class="enter"><h1>${late?'まだ調べられていません。':N.length?'今日はここまで。':'今日は、覚えることなし。'}</h1><p class="sub">${late?'新しい変化があっても、ここには出ていません。':N.length?`${md(D.night)}の朝までの分に、追いついています。`:'大きな変化はありません。いつもの道具のままで大丈夫。'}</p>${N.length?`<div class="pager"><button data-k="${N.length-1}">← 前へ</button>${N.length>1?'<button data-k="0">最初から見る</button>':''}</div>`:''}</div>${t?`<h2>今日の1技</h2><button class="item" data-t="tech" data-to="tech">${esc(t.h)}</button>`:''}${D.past.length?`<h2>これまでの変化</h2>${D.past.map(item).join('')}`:''}`}
 function bookPage(){
 const all=tab==='model'?D.cards.filter(isM):D.cards.filter(a=>g==='like'||inBook(a));
 if(!all.some(a=>a.id===sel))sel=(tab==='model'?list()[0]:D.picks.map(p=>all.find(a=>a.id===p.a)).find(Boolean)||all[0])?.id||'';
@@ -42,8 +42,9 @@ ${tab==='model'?makersList():genreList()}`}
 const line=a=>`<button class="row ${a.off?'off':''}" data-s="${esc(a.id)}" aria-current="${a.id===sel}">${mini(a)}<span><b>${esc(a.n)}</b><small>${tab==='model'?a.pt?'総合評価 '+a.pt:esc(G[a.g]):esc(a.by)}</small></span><small>${OFF[a.off]}</small></button>`;
 const makersList=()=>`<h2>会社ごとのモデル</h2>${makers().map(x=>{const o=wide.has(x.by);return`<button class="maker" data-maker="${esc(x.by)}" aria-expanded="${o}"><b>${esc(x.by)}</b><small>${x.l.length}つ${x.top?'・最高 '+x.top:''}</small></button>${o?x.l.map(line).join(''):''}`}).join('')}`;
 const genreList=()=>`<div class="gen">${[['','全部'],['like','いいね'],...Object.entries(G)].map(x=>`<button data-g="${x[0]}" aria-pressed="${x[0]===g}">${x[1]}</button>`).join('')}</div>${g==='like'||pick?'':`<div class="best">${D.picks.filter(x=>!g||x.g===g).map(x=>`<button data-o="${esc(x.a)}"><small>${esc(x.w)}</small><b>${esc(by(x.a).n)}</b><span>${esc(x.y)}</span></button>`).join('')}</div>`}${list().map(line).join('')||'<p class="sub">いいねしたAIが、ここに集まります。</p>'}`;
-function techPage(){tk=Math.max(0,Math.min(D.techs.length-1,tk));const x=D.techs[tk];if(!x){show(null);return'<h1>技はまだありません。</h1>'}const a=by(x.a);show(a);
-return`<div class="enter"><p class="sub" style="margin:0 0 6px">${md(x.date)}　${esc(a?a.n+' に':G[x.g]||'')}</p><h1>${esc(x.h)}</h1><pre>${esc(x.t)}</pre><button class="copy" data-copy>文をコピー</button><p class="sub">${esc(x.y)}</p>${x.src.length?`<p class="sub">出どころ　${links(x.src)}</p>`:''}</div>
+const learnPage=()=>side==='how'?howPage():techPage();
+function techPage(){tk=Math.max(0,Math.min(D.techs.length-1,tk));const x=D.techs[tk];if(!x){show(null);return sideTabs()+'<h1>技はまだありません。</h1>'}const a=by(x.a);show(a);
+return`${sideTabs()}<div class="enter"><p class="sub" style="margin:16px 0 6px">${md(x.date)}　${esc(a?a.n+' に':G[x.g]||'')}</p><h1>${esc(x.h)}</h1><pre>${esc(x.t)}</pre><button class="copy" data-copy>文をコピー</button><p class="sub">${esc(x.y)}</p>${x.src.length?`<p class="sub">出どころ　${links(x.src)}</p>`:''}</div>
 <div class="two">${['合わなかった','よかった'].map(w=>`<button data-r="${w}" class="${x.verdict===w?'hit':''}" aria-pressed="${x.verdict===w}">${w}</button>`).join('')}</div>${x.verdict?`<input class="why" maxlength="200" aria-label="理由" placeholder="理由（書かなくてもよい）" value="${esc(x.reason)}">`:''}
 <div class="pager"><button data-tk="1" ${tk>=D.techs.length-1?'disabled':''}>← 前の技</button><button data-tk="-1" ${tk<1?'disabled':''}>新しい技 →</button></div>`}
 function found(){const s=query.trim().toLowerCase(),name=a=>a.n.toLowerCase().includes(s);
@@ -55,25 +56,27 @@ function settingsPage(){show(null);const c=store.config()||{url:'',key:''};
 return`<h1>設定</h1><p class="sub">${c.from==='daily'?'「俺の一日」の設定をそのまま使っています。何もしなくて大丈夫です。':'「俺の一日」と同じ URL と合言葉を入れます。'}</p><form><label for="cu">URL（Google Apps Script のウェブアプリ）</label><input id="cu" type="url" autocomplete="off" autocapitalize="none" value="${esc(c.url)}"><label for="ck">合言葉</label><input id="ck" type="password" autocomplete="off" value="${esc(c.key)}"><div class="two"><button type="submit">保存</button></div></form><p class="sub">このスマホの中にだけ保存されます。送信待ち：${store.pending()}件</p>`}
 
 function view(){const at=tab==='settings'?'find':tab;scene.tab=at;scene.likes=D?[...D.cards.filter(x=>x.like).map(x=>'card:'+x.id),...[...D.news,...D.past].filter(x=>x.like).map(x=>'news:'+x.id)]:[];
-document.body.dataset.tab=at;document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
+document.body.dataset.tab=at;const how=at==='tech'&&side==='how'&&D;document.body.dataset.how=how?les?'read':'list':'';$('#stars').innerHTML=how&&!les?starMap():'';document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
 $('#n').innerHTML=`<i style="transform:translateX(${TABS.findIndex(t=>t[0]===at)*100}%)"></i>`+TABS.map(t=>`<button data-t="${t[0]}" ${t[0]===at?'aria-current="page"':''}>${t[1]}</button>`).join('');
-$('#where').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(new Date())+'　'+CAM[at][3];
+$('#where').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(new Date())+'　'+(how?`星 ${store.learned().length}／${LESSONS.length}`:CAM[at][3]);
 const n=store.pending(),msg=[note,D&&isLate()?`${D.night?md(D.night)+'から、':''}夜の調べ物が動いていません。`:'',D&&err&&err!=='config'?ERR[err]||ERR.offline:'',n&&err?`送信待ち ${n}件`:''].filter(Boolean).join('　');
-const page=tab==='settings'?settingsPage():!D?(show(null),err?`<h1>${err==='config'?'つなぎ先がありません':'読めませんでした'}</h1><p>${ERR[err]||ERR.offline}</p><button class="link" data-t="settings">設定をひらく</button>`:'<h1>読み込み中</h1>'):{today:todayPage,book:bookPage,model:bookPage,tech:techPage,find:findPage}[tab]();
+const page=tab==='settings'?settingsPage():!D?(show(null),err?`<h1>${err==='config'?'つなぎ先がありません':'読めませんでした'}</h1><p>${ERR[err]||ERR.offline}</p><button class="link" data-t="settings">設定をひらく</button>`:'<h1>読み込み中</h1>'):{today:todayPage,book:bookPage,model:bookPage,tech:learnPage,find:findPage}[tab]();
 v.innerHTML=(msg?`<p class="badge" role="status">${esc(msg)}</p>`:'')+page;
 // 登場の動きは、別の画面に移った時だけ。いいねや読み直しでは出直さない
-const at2=[tab,k,open,tk,!!D].join();if(at2===shown)v.querySelectorAll('.enter').forEach(x=>x.classList.remove('enter'));shown=at2;redraw()}
+const at2=[tab,k,open,tk,!!D,side,les].join();if(at2===shown)v.querySelectorAll('.enter').forEach(x=>x.classList.remove('enter'));shown=at2;redraw()}
 const typing=()=>v.contains(document.activeElement)&&document.activeElement.tagName==='INPUT';
 const sync=()=>{D=store.data();if(!typing())view()};
 function load(){return store.load().then(r=>{const before=D?.night;err=r.error||'';note=r.refused?ERR[r.refused]:'';D=store.data();if(D&&D.night!==before){k=0;tk=0}sync()})}
 function send(){sync();store.flush().then(r=>{if(r.error!==(err||null)||r.refused){err=r.error||'';note=r.refused?ERR[r.refused]:'';sync()}})}
-function turn(s){if(!D)return;more=false;if(tab==='today'&&!open){k=Math.max(0,Math.min(D.news.length,k+s));view()}else if(tab==='tech'){tk+=s;view()}else if(tab==='book'||tab==='model'){const l=list();if(!l.length)return;sel=l[(l.findIndex(a=>a.id===sel)+s+l.length)%l.length].id;view()}}
+function turn(s){if(!D)return;more=false;if(tab==='today'&&!open){k=Math.max(0,Math.min(D.news.length,k+s));view()}else if(tab==='tech'){if(side==='how')return;tk+=s;view()}else if(tab==='book'||tab==='model'){const l=list();if(!l.length)return;sel=l[(l.findIndex(a=>a.id===sel)+s+l.length)%l.length].id;view()}}
+const copy=(t,b)=>navigator.clipboard.writeText(t).then(()=>{b.textContent='コピーしました'},()=>{b.textContent='コピーできませんでした。長押しで選んでください'});
 const top_=smooth=>scrollTo({top:0,behavior:smooth&&!still?'smooth':'auto'});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+if(learnClick(d,b))return;
 if(d.like){const on=b.getAttribute('aria-pressed')!=='true';if(on){const q=b.getBoundingClientRect();born[d.like+':'+d.id]={t:performance.now(),x:q.x+11,y:q.y+q.height/2}}store.like(d.like,d.id,on);send()}
 else if(b.id==='theme'){store.theme(store.theme()==='dark'?'light':'dark');document.documentElement.dataset.theme=store.theme();b.textContent=store.theme()==='dark'?'明るくする':'暗くする';recolor();redraw()}
-else if(d.t){tab=d.t;more=pick=false;open=vs='';view();top_()}
+else if(d.t){stopFig();les='';side=d.to||'how';tab=d.t;more=pick=false;open=vs='';view();top_()}
 else if(d.k){k=+d.k;more=false;view();top_()}
 else if(d.n){open=d.n;tab='today';more=false;view();top_()}
 else if('back'in d){open='';more=false;view()}
@@ -86,7 +89,7 @@ else if(d.o){sel=d.o;vs=g='';more=true;pick=false;tab=inBook(by(sel))?'book':'mo
 else if(d.w){query=d.w;view();top_()}
 else if(d.tk){tk+=+d.tk;view();top_()}
 else if(d.r){const x=D.techs[tk];store.judge(x.id,x.verdict===d.r?'':d.r,x.reason);send()}
-else if('copy'in d)navigator.clipboard.writeText(D.techs[tk].t).then(()=>{b.textContent='コピーしました'},()=>{b.textContent='コピーできませんでした。長押しで選んでください'})});
+else if('copy'in d)copy(D.techs[tk].t,b)});
 v.addEventListener('input',e=>{if(e.target.matches('.q')){query=e.target.value;$('#r').innerHTML=found()}});
 v.addEventListener('change',e=>{if(e.target.matches('.why')){const x=D.techs[tk];store.judge(x.id,x.verdict,e.target.value);send()}});
 v.addEventListener('submit',e=>{e.preventDefault();store.setConfig({url:$('#cu').value,key:$('#ck').value});document.activeElement.blur();tab='today';err='';view();load()});

@@ -80,6 +80,8 @@ function createStore(env) {
 
   return {config: config, setConfig: setConfig, data: data, load: load, flush: flush, like: like, judge: judge,
     theme: function (t) { if (t) keep('theme', t); return get('theme') || 'dark'; },
+    // 読み終えた「しくみ」の話。このスマホの中だけに残る。
+    learned: function (id) { var l = get('learned') || []; if (id && l.indexOf(id) < 0) { l = l.concat([id]); keep('learned', l); } return l; },
     pending: function () { return outbox().length; }};
 }
 
