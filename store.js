@@ -82,6 +82,8 @@ function createStore(env) {
     theme: function (t) { if (t) keep('theme', t); return get('theme') || 'dark'; },
     // 読み終えた「しくみ」の話。このスマホの中だけに残る。
     learned: function (id) { var l = get('learned') || []; if (id && l.indexOf(id) < 0) { l = l.concat([id]); keep('learned', l); } return l; },
+    // 「試験」の問題と結果。これも送らない。
+    exam: function (v) { if (v) put('exam', v); return get('exam'); },
     pending: function () { return outbox().length; }};
 }
 

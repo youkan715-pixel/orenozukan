@@ -121,11 +121,12 @@ score:`${stack('当てに行くモデル',[[24,'ok'],[1,'un'],[75,'ng']])}${stac
 
 /* ---- ページ ---- */
 // ニュースやカードの文に key の言葉があれば、その話への入口を出す
-const toLessons=(text,max=1)=>{const l=LESSONS.filter(x=>x.key&&new RegExp(x.key).test(text)).slice(0,max);return l.length?`<div class="toles"><small>しくみを知る</small>${l.map(x=>`<button data-les="${x.id}">${esc(x.t)} →</button>`).join('')}</div>`:''};
+// how は、夜の自動が選んだ話の id。あればそれだけを使う
+const toLessons=(text,max=1,how='')=>{const own=LESSONS.filter(x=>x.id===how),l=own.length?own:LESSONS.filter(x=>x.key&&new RegExp(x.key).test(text)).slice(0,max);return l.length?`<div class="toles"><small>しくみを知る</small>${l.map(x=>`<button data-les="${x.id}">${esc(x.t)} →</button>`).join('')}</div>`:''};
 const STAR=[[8,62],[17,38],[30,24],[40,44],[33,70],[52,78],[56,52],[66,30],[80,18],[91,36],[84,60],[72,72]],WIRE=[[0,1,2,3,4,5,6,7,8,9,10,11,6],[3,6]];
 function starMap(){const done=store.learned(),P=STAR.map(([x,y])=>[x*3.6,y*2.3]),on=i=>done.includes(LESSONS[i].id);
 return`<svg viewBox="0 0 360 230" role="img" aria-label="12話のうち${done.length}話を読み終えた">${WIRE.flatMap(w=>w.slice(1).map((b,i)=>[w[i],b])).map(([a,b])=>`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" class="${on(a)&&on(b)?'on':''}"/>`).join('')}${P.map(([x,y],i)=>on(i)?`<path class="on" d="M${x} ${y-11}L${x+2.4} ${y-2.4}L${x+11} ${y}L${x+2.4} ${y+2.4}L${x} ${y+11}L${x-2.4} ${y+2.4}L${x-11} ${y}L${x-2.4} ${y-2.4}Z"/>`:`<circle cx="${x}" cy="${y}" r="3.4"/>`).join('')}</svg>`}
-const sideTabs=()=>`<div class="gen">${[['how','しくみ'],['tech','技']].map(x=>`<button data-side="${x[0]}" aria-pressed="${side===x[0]}">${x[1]}</button>`).join('')}</div>`;
+const sideTabs=()=>`<div class="gen">${[['how','しくみ'],['tech','技'],['exam','試験']].map(x=>`<button data-side="${x[0]}" aria-pressed="${side===x[0]}">${x[1]}</button>`).join('')}</div>`;
 function howPage(){show(null);const L=lesson();if(L)return lessonPage(L);const done=store.learned();
 return`${sideTabs()}<p class="sub">AIがなぜそう動くのかが分かる、短い話。1話読むと、星が1つ灯る。</p>${PARTS.map((p,i)=>`<h2>${p}</h2>${LESSONS.map((x,n)=>x.part!==i?'':`<button class="les" data-les="${x.id}" ${x.one?'':'disabled'}><i>${n+1}</i><span>${esc(x.t)}</span><small>${done.includes(x.id)?'読んだ':x.one?x.min+'分':'準備中'}</small></button>`).join('')}`).join('')}`}
 const pairs=x=>x.map(([a,b,c])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span>${c?`<div class="pic">${PIC[c]}</div>`:''}</li>`).join('');
@@ -137,7 +138,7 @@ function lessonPage(L){const next=LESSONS[LESSONS.indexOf(L)+1];return`<div clas
 <h2>ここから分かること</h2><ul class="hot">${pairs(L.so)}</ul>
 <button class="maker" data-deep aria-expanded="${deep}"><b>もっと深く</b><small>研究で分かったこと</small></button>${deep?`<ul class="hot">${pairs(L.deep)}</ul>`:''}
 <h2>だから、こう使う</h2><dl>${L.use.map(x=>rowOf(x[0],esc(x[1]))).join('')}</dl>
-<h2>試す</h2><pre>${esc(L.test)}</pre><button class="copy" data-copytest>文をコピー</button><p class="sub">${esc(L.look)}</p>
+<h2>試す</h2><pre>${esc(L.test)}</pre><button class="copy" data-copytest>文をコピー</button><p class="sub">${esc(L.look)}</p>${L.id==='exam'?'<div class="act"><button data-side="exam">このアプリで試験を作る →</button></div>':''}
 <h2>1問だけ確認</h2><div id="quiz">${quizHtml(L)}</div>
 <h2>出どころ</h2><p class="sub">${links(L.src)}<br>${md(L.day)}に確かめた</p><div class="act"><button data-les="">${from?'戻る':'一覧へ戻る'}</button>${next?`<button data-les="${next.id}">次の話 →</button>`:''}</div>`}
 // app.js のクリックから呼ばれる。自分の担当なら true

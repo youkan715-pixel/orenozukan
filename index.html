@@ -79,6 +79,13 @@ h1,.big,.les span,.steps b,.hot b,.ask{word-break:auto-phrase}
 .dots{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin-top:16px}.dots i{aspect-ratio:1;border:1px solid var(--sub);border-radius:50%}.dots .on{background:var(--sig);border-color:var(--sig)}
 .mark{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;min-height:58px;padding:8px 0;border-bottom:1px solid var(--line)}.mark p{margin:0;line-height:1.5}.mark small{display:block;color:var(--sub);font-size:13px}.mark button{min-height:44px;color:var(--sub);font-size:15px}.mark button[aria-pressed=true]{color:var(--sig);font-weight:600}
 .toles{margin-top:22px}.toles small{color:var(--sub);font-size:13px}.toles button{display:block;width:100%;min-height:46px;text-align:left;font-weight:600;line-height:1.5;border-bottom:1px solid var(--line)}
+/* 「学ぶ」の試験 */
+.exh{margin-top:20px;font-size:28px}
+.exr{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:baseline;width:100%;padding:14px 0;text-align:left;border-bottom:1px solid var(--line)}.exr b{font-weight:500;font-size:18px;line-height:1.4}.exr span{font-size:25px;letter-spacing:-.02em;line-height:1.2}.exr small{color:var(--sub);font-size:13px}.exr i{display:flex;gap:5px;align-self:center}.exr u{width:22px;height:8px;border:1px solid var(--sub)}.exr .ok{background:var(--ink);border-color:var(--ink)}.exr .ng{background:var(--sig);border-color:var(--sig)}
+.exl li{display:flex;justify-content:space-between;gap:14px;padding:6px 0 0 14px}.exl small{color:var(--sub);flex:none}
+.exm{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.exm button{border:1px solid var(--line);padding:0 14px;min-height:46px;font-weight:500}
+.exgo{display:flex;gap:16px;align-items:center}.exgo input{flex:1;min-width:0}.exgo button{min-height:48px;font-weight:600}
+textarea{display:block;width:100%;font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:0;padding:10px 12px;margin-top:8px;resize:vertical;outline:0}textarea:focus{border-color:var(--ink)}
 </style></head><body><canvas id="sky" aria-hidden="true"></canvas><div id="app"><div class="top"><span id="where"></span><button id="theme"></button></div>
 <div id="stage"><canvas aria-hidden="true"></canvas><div id="stars"></div><span class="key">形＝できることの広さ</span></div><main id="v"></main></div><nav aria-label="画面"><div id="n"></div></nav>
-<script src="store.js"></script><script src="sky.js"></script><script src="lessons.js"></script><script src="learn.js"></script><script src="app.js"></script></body></html>
+<script src="store.js"></script><script src="sky.js"></script><script src="lessons.js"></script><script src="learn.js"></script><script src="exam.js"></script><script src="app.js"></script></body></html>
