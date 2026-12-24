@@ -127,12 +127,18 @@ const STAR=[[8,62],[17,38],[30,24],[40,44],[33,70],[52,78],[56,52],[66,30],[80,1
 function starMap(){const done=store.learned(),P=STAR.map(([x,y])=>[x*3.6,y*2.3]),on=i=>done.includes(LESSONS[i].id);
 return`<svg viewBox="0 0 360 230" role="img" aria-label="12話のうち${done.length}話を読み終えた">${WIRE.flatMap(w=>w.slice(1).map((b,i)=>[w[i],b])).map(([a,b])=>`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" class="${on(a)&&on(b)?'on':''}"/>`).join('')}${P.map(([x,y],i)=>on(i)?`<path class="on" d="M${x} ${y-11}L${x+2.4} ${y-2.4}L${x+11} ${y}L${x+2.4} ${y+2.4}L${x} ${y+11}L${x-2.4} ${y+2.4}L${x-11} ${y}L${x-2.4} ${y-2.4}Z"/>`:`<circle cx="${x}" cy="${y}" r="3.4"/>`).join('')}</svg>`}
 const sideTabs=()=>`<div class="gen">${[['how','しくみ'],['tech','技'],['exam','試験']].map(x=>`<button data-side="${x[0]}" aria-pressed="${side===x[0]}">${x[1]}</button>`).join('')}</div>`;
+// 夜の自動が「変わったかも」と付けた所。話を直した日（day）より後に見つかったものだけ
+const staleOf=(list,L)=>(list||[]).filter(x=>x.how===L.id&&x.st===1&&x.found>L.day);
+const stale=L=>staleOf(D?.watch,L),staleAll=()=>LESSONS.filter(L=>stale(L).length);
+const looked=L=>{const w=(D?.watch||[]).filter(x=>x.how===L.id),d=w.map(x=>x.seen).sort()[0];return w.length&&w.every(x=>x.st===0)&&d>L.day?`。変わりやすい所は、${md(d)}に見直した`:''};
+const fixText=(L,l)=>`「俺のAI図鑑」のしくみ${LESSONS.indexOf(L)+1}話「${L.t}」に、古くなったかもしれない所がある。手順.md の「話が古くなった時」のとおりに、出どころを開いて確かめて直して。\n${l.map(x=>`\n話の文：${x.now}\n変わった所：${x.note}\n出どころ：${x.src.join(' ')}`).join('\n')}`;
+const staleBox=L=>{const l=stale(L);return l.length?`<div class="warn"><b>変わったかもしれない所がある</b>${l.map(x=>`<dl>${rowOf('話の文',esc(x.now))}${rowOf('いまの公式',esc(x.note))}${rowOf('出どころ',links(x.src))}${rowOf('見つけた日',md(x.found))}</dl>`).join('')}<p class="note">下の文は、まだ直していない。</p><button class="copy" data-copyfix>直す頼みごとをコピー</button></div>`:''};
 function howPage(){show(null);const L=lesson();if(L)return lessonPage(L);const done=store.learned();
-return`${sideTabs()}<p class="sub">AIがなぜそう動くのかが分かる、短い話。1話読むと、星が1つ灯る。</p>${PARTS.map((p,i)=>`<h2>${p}</h2>${LESSONS.map((x,n)=>x.part!==i?'':`<button class="les" data-les="${x.id}" ${x.one?'':'disabled'}><i>${n+1}</i><span>${esc(x.t)}</span><small>${done.includes(x.id)?'読んだ':x.one?x.min+'分':'準備中'}</small></button>`).join('')}`).join('')}`}
+return`${sideTabs()}<p class="sub">AIがなぜそう動くのかが分かる、短い話。1話読むと、星が1つ灯る。</p>${PARTS.map((p,i)=>`<h2>${p}</h2>${LESSONS.map((x,n)=>x.part!==i?'':`<button class="les" data-les="${x.id}" ${x.one?'':'disabled'}><i>${n+1}</i><span>${esc(x.t)}</span><small class="${stale(x).length?'old':''}">${stale(x).length?'変わったかも':done.includes(x.id)?'読んだ':x.one?x.min+'分':'準備中'}</small></button>`).join('')}`).join('')}`}
 const pairs=x=>x.map(([a,b,c])=>`<li><b>${esc(a)}</b><span>${esc(b)}</span>${c?`<div class="pic">${PIC[c]}</div>`:''}</li>`).join('');
 function quizHtml(L){const Q=L.quiz;return`<p class="ask">${esc(Q.q)}</p>${Q.a.map((x,i)=>`<button class="opt ${i===ans?i===Q.ok?'ok':'no':''}" data-quiz="${i}" aria-pressed="${i===ans}">${esc(x[0])}</button>${i===ans?`<p class="why2"><b>${i===Q.ok?'正解。':'おしい。'}</b>${esc(x[1])}</p>`:''}`).join('')}${store.learned().includes(L.id)?'<p class="lit" role="status">星が1つ灯った。</p>':''}`}
 function lessonPage(L){const next=LESSONS[LESSONS.indexOf(L)+1];return`<div class="enter lesson"><button class="link" data-les="">← ${from?'戻る':'一覧へ'}</button><p class="sub">${LESSONS.indexOf(L)+1}話　${PARTS[L.part]}</p><h1>${esc(L.t)}</h1>
-<p class="big">${esc(L.one)}</p><p class="sub">${esc(L.one2)}</p></div>
+<p class="big">${esc(L.one)}</p><p class="sub">${esc(L.one2)}</p></div>${staleBox(L)}
 <h2>しくみ</h2><ol class="steps">${pairs(L.steps)}</ol>
 <h2>さわってみる</h2><p>${esc(L.lead)}</p><div id="fig">${FX[L.fig].html(fs)}</div><p class="note">${esc(L.note)}</p>
 <h2>ここから分かること</h2><ul class="hot">${pairs(L.so)}</ul>
@@ -140,7 +146,7 @@ function lessonPage(L){const next=LESSONS[LESSONS.indexOf(L)+1];return`<div clas
 <h2>だから、こう使う</h2><dl>${L.use.map(x=>rowOf(x[0],esc(x[1]))).join('')}</dl>
 <h2>試す</h2><pre>${esc(L.test)}</pre><button class="copy" data-copytest>文をコピー</button><p class="sub">${esc(L.look)}</p>${L.id==='exam'?'<div class="act"><button data-side="exam">このアプリで試験を作る →</button></div>':''}
 <h2>1問だけ確認</h2><div id="quiz">${quizHtml(L)}</div>
-<h2>出どころ</h2><p class="sub">${links(L.src)}<br>${md(L.day)}に確かめた</p><div class="act"><button data-les="">${from?'戻る':'一覧へ戻る'}</button>${next?`<button data-les="${next.id}">次の話 →</button>`:''}</div>`}
+<h2>出どころ</h2><p class="sub">${links(L.src)}<br>${md(L.day)}に確かめた${looked(L)}</p><div class="act"><button data-les="">${from?'戻る':'一覧へ戻る'}</button>${next?`<button data-les="${next.id}">次の話 →</button>`:''}</div>`}
 // app.js のクリックから呼ばれる。自分の担当なら true
 function learnClick(d,b){
 if(d.fig){FX[lesson().fig].act(fs,d.fig);drawFig();return true}
@@ -148,5 +154,6 @@ if(d.side){stopFig();side=d.side;les='';view();top_();return true}
 if('les'in d){stopFig();if(d.les){from=tab==='tech'?'':tab;tab='tech';side='how'}else if(from)tab=from;les=d.les;deep=false;ans=-1;fs=les?FX[lesson().fig].init():{};view();top_();return true}
 if('deep'in d){deep=!deep;stopFig();view();return true}
 if(d.quiz){const L=lesson();ans=+d.quiz;if(ans===L.quiz.ok)store.learned(L.id);$('#quiz').innerHTML=quizHtml(L);return true}
+if('copyfix'in d){copy(fixText(lesson(),stale(lesson())),b);return true}
 if('copytest'in d){copy(lesson().test,b);return true}
 return false}
