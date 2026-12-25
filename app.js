@@ -1,7 +1,7 @@
 // 画面。データは store.js、空と形は sky.js。夜の自動が書いた文も入るので、画面に入れる文字は必ず esc() を通す。
 const store=createStore({storage:localStorage,uuid:()=>crypto.randomUUID(),fetch:(u,o)=>fetch(u,o)});
 const G={talk:'話す・書く・調べる',work:'作業を任せる',pic:'画像・動画',voice:'声・音楽'},OFF=['','まだ使えない','引退'],TABS=[['today','今日'],['book','図鑑'],['model','モデル'],['tech','学ぶ'],['find','さがす']];
-const ERR={config:'「俺の一日」を、このスマホの同じブラウザで1度ひらいてください。',auth:'合言葉が違います。「さがす」の下の設定を見てください。',offline:'つながりません。前に読んだ内容を出しています。',none:'消えていた項目があり、送れませんでした。',bad:'送れない内容がありました。'};
+const ERR={config:'「俺の一日」を同じブラウザで1度ひらくか、設定に URL と合言葉を入れてください。',auth:'合言葉が違います。「さがす」の下の設定を見てください。',offline:'つながりません。前に読んだ内容を出しています。',none:'消えていた項目があり、送れませんでした。',bad:'送れない内容がありました。'};
 const $=s=>document.querySelector(s),v=$('#v'),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),md=d=>`${+d.slice(5,7)}月${+d.slice(8)}日`;
 E=examClean(store.exam());
 let D=store.data(),err='',note='',tab='today',k=0,g='',sel='',vs='',pick=false,more=false,tid='',tf='',listY=0,open='',query='',shown='';
@@ -62,7 +62,7 @@ if(!s)return`<p class="sub">名前を入れると、正体が形になって出�
 return`${w.map(t=>`<p style="margin:16px 0"><b>${esc(t.w)}</b>　${esc(t.t)}</p>`).join('')}${h[0]?`<p style="margin:16px 0">${esc(h[0].one)}</p>${h.map(small).join('')}`:''}${n.length?`<h2>出てきた話</h2>${n.map(item).join('')}`:''}`||'<p>まだ図鑑にありません。</p>'}
 const findPage=()=>`<input class="q" placeholder="ada、Gemini…" aria-label="AIの名前や言葉を入れる" autocomplete="off" autocapitalize="off" value="${esc(query)}"><div id="r">${found()}</div>`;
 function settingsPage(){show(null);const c=store.config()||{url:'',key:''};
-return`<h1>設定</h1><p class="sub">${c.from==='daily'?'「俺の一日」の設定をそのまま使っています。何もしなくて大丈夫です。':'「俺の一日」と同じ URL と合言葉を入れます。'}</p><form><label for="cu">URL（Google Apps Script のウェブアプリ）</label><input id="cu" type="url" autocomplete="off" autocapitalize="none" value="${esc(c.url)}"><label for="ck">合言葉</label><input id="ck" type="password" autocomplete="off" value="${esc(c.key)}"><div class="two"><button type="submit">保存</button></div></form><p class="sub">このスマホの中にだけ保存されます。送信待ち：${store.pending()}件</p>`}
+return`<h1>設定</h1><p class="sub">${c.from==='daily'?'「俺の一日」の設定をそのまま使っています。何もしなくて大丈夫です。':'「俺の一日」と同じ URL と合言葉を入れます。'}</p><form><label for="cu">URL（Google Apps Script のウェブアプリ）</label><input id="cu" type="url" autocomplete="off" autocapitalize="none" value="${esc(c.url)}"><label for="ck">合言葉</label><input id="ck" type="password" autocomplete="off" value="${esc(c.key)}"><div class="two"><button type="submit">保存</button></div></form><p class="sub">URL と合言葉は、この端末の中にだけ保存されます。送信待ち：${store.pending()}件<br>読んだ話・試験・いいね・技の判定は、同じ設定を入れた端末どうしでそろいます。${store.synced()?`最後にそろえた時刻：${new Date(store.synced()).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:'まだそろえていません。'}</p>`}
 
 function view(){const at=tab==='settings'?'find':tab;scene.tab=at;scene.likes=D?[...D.cards.filter(x=>x.like).map(x=>'card:'+x.id),...[...D.news,...D.past].filter(x=>x.like).map(x=>'news:'+x.id)]:[];
 document.body.dataset.tab=at;const how=at==='tech'&&side==='how'&&D,ex=at==='tech'&&side==='exam'&&D,tl=at==='tech'&&side==='tech'&&D&&techAt()<0;document.body.dataset.how=ex||tl?'read':how?les?'read':'list':'';$('#stars').innerHTML=how&&!les?starMap():'';document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
@@ -75,7 +75,10 @@ v.innerHTML=(msg?`<p class="badge" role="status">${esc(msg)}</p>`:'')+page;
 const at2=[tab,k,open,tid,!!D,side,les].join();if(at2===shown)v.querySelectorAll('.enter').forEach(x=>x.classList.remove('enter'));shown=at2;redraw()}
 const typing=()=>v.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 const sync=()=>{D=store.data();if(!typing())view()};
-function load(){return store.load().then(r=>{const before=D?.night;err=r.error||'';note=r.refused?ERR[r.refused]:'';D=store.data();if(D&&D.night!==before)k=0;sync()})}
+function load(){return store.load().then(r=>{const before=D?.night;err=r.error||'';note=r.refused?ERR[r.refused]:'';D=store.data();if(D&&D.night!==before)k=0;sync();if(!err)share()})}
+// 読んだ話と試験を、ほかの端末とそろえる。変えたら2秒後、画面を閉じる時、開いた時に動く
+let soon=0;store.onMark=()=>{clearTimeout(soon);soon=setTimeout(share,2000)};
+function share(){clearTimeout(soon);soon=0;return store.sync().then(r=>{if(r.changed){const ed=E.ed;E=examClean(store.exam());if(ed)E.ed=ed;if(!typing())view()}else if(tab==='settings'&&!typing())view()})}
 function send(){sync();store.flush().then(r=>{if(r.error!==(err||null)||r.refused){err=r.error||'';note=r.refused?ERR[r.refused]:'';sync()}})}
 function turn(s){if(!D)return;more=false;if(tab==='today'&&!open){k=Math.max(0,Math.min(D.news.length,k+s));view()}else if(tab==='tech'){const i=techAt(),x=side==='tech'&&i>=0&&D.techs[i+s];if(x){tid=x.id;view()}}else if(tab==='book'||tab==='model'){const l=list();if(!l.length)return;sel=l[(l.findIndex(a=>a.id===sel)+s+l.length)%l.length].id;view()}}
 const copy=(t,b)=>navigator.clipboard.writeText(t).then(()=>{b.textContent='コピーしました'},()=>{b.textContent='コピーできませんでした。長押しで選んでください'});
@@ -104,7 +107,7 @@ else if('copy'in d)copy(D.techs[techAt()].t,b)});
 v.addEventListener('input',e=>{if(examInput(e))return;if(e.target.matches('.q')){query=e.target.value;$('#r').innerHTML=found()}});
 v.addEventListener('change',e=>{if(e.target.matches('.why')){const x=D.techs[techAt()];store.judge(x.id,x.verdict,e.target.value);send()}});
 v.addEventListener('submit',e=>{e.preventDefault();if(examSubmit(e.target))return;store.setConfig({url:$('#cu').value,key:$('#ck').value});document.activeElement.blur();tab='today';err='';view();load()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});addEventListener('online',load);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();else if(soon)share()});addEventListener('online',load);
 scene.onTurn=turn;document.documentElement.dataset.theme=store.theme();recolor();view();startScene();
 if(store.config())load();else{err='config';view()}
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');

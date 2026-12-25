@@ -2,7 +2,7 @@
 // ブラウザでも Node（試験用）でも同じファイルが動く。受け付け口は「俺の一日」の Apps Script（gas/core.js の handle）。
 
 function createStore(env) {
-  var storage = env.storage, P = 'zukan-v1:', flushing = null;
+  var storage = env.storage, P = 'zukan-v1:', flushing = null, syncing = null, api = {}, now = env.now || Date.now;
 
   function read(k) { try { return JSON.parse(storage.getItem(k)); } catch (e) { return null; } }
   function get(k) { return read(P + k); }
@@ -78,13 +78,76 @@ function createStore(env) {
     return {error: null, refused: f.refused};
   }
 
-  return {config: config, setConfig: setConfig, data: data, load: load, flush: flush, like: like, judge: judge,
+  // ---- 端末どうしの同期：読んだ話と、試験の問題・結果 ----
+  // 「名前 → 中身」に開く。l:話 q:問題 r:結果。受け付け口（core.js の zukanSyncOk_）と形をそろえる。
+  // まだ1問もつけていない測定、測っている場所（cur・at）、書きかけ（ed）は、その端末だけのもの。
+  function flat(learned, e) {
+    var out = {}, num = function (x, i) { return typeof x.c === 'number' ? x.c : i; };
+    (learned || []).forEach(function (id) { out['l:' + id] = 1; });
+    ((e && e.q) || []).forEach(function (x, i) { out['q:' + x.id] = {t: x.t, p: x.p, ok: x.ok, c: num(x, i)}; });
+    ((e && e.runs) || []).forEach(function (x, i) { if (Object.keys(x.r).length) out['r:' + x.id] = {m: x.m, day: x.day, r: x.r, c: num(x, i)}; });
+    Object.keys(out).forEach(function (k) { if (!/^[lqr]:[A-Za-z0-9-]{1,40}$/.test(k)) delete out[k]; });
+    return out;
+  }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  // 保存し、変わった項目に時刻を付ける。消えた項目は時刻だけが残り、「消した」として伝わる。
+  function save(k, v) {
+    var old = flat(get('learned'), get('exam'));
+    put(k, v);
+    var cur = flat(get('learned'), get('exam')), at = get('at') || {}, hit = false;
+    Object.keys(Object.assign({}, old, cur)).forEach(function (x) { if (!same(old[x], cur[x])) { at[x] = now(); hit = true; } });
+    if (hit) { put('at', at); if (api.onMark) api.onMark(); }
+  }
+  // 届いたもののうち、この端末より新しい項目だけを入れる。通信の間に書いた分は、こちらが新しいので残る。
+  function take(items) {
+    var at = get('at') || {}, cur = flat(get('learned'), get('exam')), hit = false;
+    var learned = get('learned') || [], e = Object.assign({q: [], runs: [], cur: '', at: 0, ed: null}, get('exam'));
+    ['q', 'runs'].forEach(function (k) { e[k] = e[k].map(function (x, i) { return typeof x.c === 'number' ? x : Object.assign({}, x, {c: i}); }); });
+    Object.keys(items).forEach(function (k) {
+      var t = items[k][0], v = items[k][1], mine = k in at ? at[k] : k in cur ? 0 : -1;
+      if (t <= mine) return;
+      at[k] = t;
+      if (same(v, cur[k] === undefined ? null : cur[k])) return;
+      var id = k.slice(2), kind = k.charAt(0), not = function (x) { return x.id !== id; };
+      hit = true;
+      if (kind === 'l') learned = learned.filter(function (x) { return x !== id; }).concat(v ? [id] : []);
+      else { var f = kind === 'q' ? 'q' : 'runs'; e[f] = e[f].filter(not).concat(v ? [Object.assign({id: id}, v)] : []); }
+    });
+    if (hit) {
+      var order = function (a, b) { return a.c - b.c || (a.id < b.id ? -1 : 1); };
+      e.q.sort(order); e.runs.sort(order);
+      put('learned', learned); put('exam', e);
+    }
+    put('at', at);
+    return hit;
+  }
+  // 返りは {error, changed}。changed は、ほかの端末から何か届いた時だけ true。
+  function sync() {
+    if (syncing) return syncing;
+    var mine = (async function () {
+      var cur = flat(get('learned'), get('exam')), at = get('at') || {}, items = {};
+      Object.keys(Object.assign({}, at, cur)).forEach(function (k) { items[k] = [at[k] || 0, k in cur ? cur[k] : null]; });
+      var r = await call('zukanSync', {items: items});
+      if (r.error) return {error: r.error, changed: false};
+      var hit = take(r.data.items);
+      keep('synced', now());
+      return {error: null, changed: hit};
+    })();
+    syncing = mine;
+    var clear = function () { if (syncing === mine) syncing = null; };
+    mine.then(clear, clear);
+    return mine;
+  }
+
+  return Object.assign(api, {config: config, setConfig: setConfig, data: data, load: load, flush: flush, like: like, judge: judge,
     theme: function (t) { if (t) keep('theme', t); return get('theme') || 'dark'; },
-    // 読み終えた「しくみ」の話。このスマホの中だけに残る。
-    learned: function (id) { var l = get('learned') || []; if (id && l.indexOf(id) < 0) { l = l.concat([id]); keep('learned', l); } return l; },
-    // 「試験」の問題と結果。これも送らない。
-    exam: function (v) { if (v) put('exam', v); return get('exam'); },
-    pending: function () { return outbox().length; }};
+    // 読み終えた「しくみ」の話。
+    learned: function (id) { var l = get('learned') || []; if (id && l.indexOf(id) < 0) { l = l.concat([id]); try { save('learned', l); } catch (e) {} } return l; },
+    // 「試験」の問題と結果。
+    exam: function (v) { if (v) save('exam', v); return get('exam'); },
+    // 読んだ話か試験が変わるたびに onMark（画面が入れる）を呼ぶ。
+    sync: sync, synced: function () { return get('synced'); },
+    pending: function () { return outbox().length; }});
 }
 
 if (typeof module !== 'undefined') module.exports = createStore;
