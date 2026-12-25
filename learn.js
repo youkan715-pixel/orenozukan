@@ -150,7 +150,7 @@ function lessonPage(L){const next=LESSONS[LESSONS.indexOf(L)+1];return`<div clas
 // app.js のクリックから呼ばれる。自分の担当なら true
 function learnClick(d,b){
 if(d.fig){FX[lesson().fig].act(fs,d.fig);drawFig();return true}
-if(d.side){stopFig();side=d.side;les='';view();top_();return true}
+if(d.side){stopFig();side=d.side;les=tid='';view();top_();return true}
 if('les'in d){stopFig();if(d.les){from=tab==='tech'?'':tab;tab='tech';side='how'}else if(from)tab=from;les=d.les;deep=false;ans=-1;fs=les?FX[lesson().fig].init():{};view();top_();return true}
 if('deep'in d){deep=!deep;stopFig();view();return true}
 if(d.quiz){const L=lesson();ans=+d.quiz;if(ans===L.quiz.ok)store.learned(L.id);$('#quiz').innerHTML=quizHtml(L);return true}
