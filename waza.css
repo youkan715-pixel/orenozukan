@@ -1,0 +1,11 @@
+/* 「今日の技」。「今日」の終わりに出る */
+#orb{position:absolute;inset:0;pointer-events:none;display:none}[data-how=wz] #orb{display:block}[data-how=wz] #stage{height:276px;cursor:default}[data-how=wz] #stage>canvas,[data-how=wz] .key{visibility:hidden}
+#orb svg{display:block;width:100%;height:270px}#orb .arc{fill:none;stroke:var(--line);stroke-width:1.2}#orb .arc:first-child{stroke-dasharray:3 5}#orb .me{fill:var(--sig)}
+#orb text{fill:var(--sub);font-size:13px;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:5px}#orb .num{fill:var(--ink);font-weight:600}
+#orb circle{stroke:var(--sub);stroke-width:1.5;fill:var(--bg);transition:transform .8s cubic-bezier(.2,.9,.2,1),opacity .4s}#orb .new{stroke:var(--ink)}#orb .try{stroke:var(--ink);fill:var(--line)}#orb .done{fill:var(--ink);stroke:var(--ink)}#orb .now{fill:var(--sig);stroke:var(--sig)}
+.wznews{margin:0;font-weight:600}.wznews+.sub{margin:0}
+.wzbox{margin-top:26px}.wzbox h3{font-size:22px;font-weight:600;line-height:1.4;margin:18px 0 0;word-break:auto-phrase}.wzbox .to{margin-top:2px}.wzbox .gap{height:14px}
+.wz{border-bottom:1px solid var(--line)}.wz>button{display:block;width:100%;text-align:left;padding:14px 0;font-size:19px;font-weight:500;line-height:1.45}.wz small{display:block;font-size:13px;font-weight:400;color:var(--sub)}.wz small b{float:right;color:var(--sig);font-weight:600}.wz .in{padding:0 0 18px}.wz .in pre{margin:10px 0 0;font-size:17px}.wz .st{margin:0;font-size:15px}
+.wz .next{display:block;width:100%;min-height:52px;margin-top:16px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600}
+.wzask{border:1px solid var(--sig);padding:14px 16px 16px;margin:0 0 26px}.wzask small{display:block;color:var(--sub);font-size:13px}.wzask>b{display:block;font-weight:600;font-size:18px;line-height:1.5;word-break:auto-phrase}.wzask div{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin-top:12px}.wzask button{min-height:48px;border:1px solid var(--line);font-weight:600;font-size:15px}
+.wzdone{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid var(--line);padding:9px 13px;font-size:14px;color:var(--sub);margin:0 0 26px}.wzdone button{flex:none;color:var(--ink);font-weight:600;min-height:44px}

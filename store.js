@@ -29,21 +29,23 @@ function createStore(env) {
     return r && r.ok ? {data: r.data} : {error: (r && r.error) || 'offline'};
   }
 
-  // 送信待ちは、いいねと技の判定。同じものは最後の1つだけを送る。
+  // 送信待ちは、いいねと、技の判定と、技を選んだ日。同じものは最後の1つだけを送る。
   function outbox() { return get('outbox') || []; }
   function mark(m) {
     put('outbox', outbox().filter(function (x) { return x.m.kind !== m.kind || x.m.id !== m.id; }).concat([{n: env.uuid(), m: m}]));
   }
   function like(kind, id, on) { mark({kind: kind, id: id, on: !!on}); }
   function judge(id, verdict, reason) { mark({kind: 'tech', id: id, verdict: verdict, reason: verdict ? String(reason || '').trim() : ''}); }
+  // 技を選んだ日と、「まだ」と答えた日。選んでいない時は、空と []。
+  function attempt(id, pick, yet) { mark({kind: 'try', id: id, pick: pick, yet: yet}); }
   function apply(d, list) {
     function over(kind, rows) {
       return rows.map(function (x) {
         var o = list.filter(function (y) { return y.m.kind === kind && y.m.id === x.id; })[0];
-        return !o ? x : Object.assign({}, x, kind === 'tech' ? {verdict: o.m.verdict, reason: o.m.reason} : {like: o.m.on});
+        return !o ? x : Object.assign({}, x, kind === 'tech' ? {verdict: o.m.verdict, reason: o.m.reason} : kind === 'try' ? {pick: o.m.pick, yet: o.m.yet} : {like: o.m.on});
       });
     }
-    return Object.assign({}, d, {news: over('news', d.news), past: over('news', d.past), cards: over('card', d.cards), techs: over('tech', d.techs)});
+    return Object.assign({}, d, {news: over('news', d.news), past: over('news', d.past), cards: over('card', d.cards), techs: over('try', over('tech', d.techs))});
   }
   function data() { var d = get('data'); return d && apply(d, outbox()); }
 
@@ -145,6 +147,9 @@ function createStore(env) {
     learned: function (id) { var l = get('learned') || []; if (id && l.indexOf(id) < 0) { l = l.concat([id]); try { save('learned', l); } catch (e) {} } return l; },
     // 「効く・効かない」で当てた答え。この端末だけのもので、同期しない。
     guess: function (v) { if (v) keep('guess', v); return get('guess'); },
+    attempt: attempt,
+    // 技のことを聞いて答えた日。聞くのは1日1つまで。この端末だけのもの。
+    asked: function (d) { if (d !== undefined) put('asked', d); return get('asked') || ''; },
     // 「自分の地図」。この端末だけのもので、同期しない。
     map: function (v) { if (v) keep('map', v); return get('map'); },
     // 「試験」の問題と結果。

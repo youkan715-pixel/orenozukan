@@ -32,8 +32,8 @@ function todayPage(){
 if(open){const x=newsOf(open);if(x)return newsPage(x,b=>`<div class="act">${b}<button data-back>戻る</button></div>`);open=''}
 const N=D.news,late=isLate(),x=N[k];
 if(x)return newsPage(x,b=>`<div class="step" role="img" aria-label="${N.length}件中${k+1}件目">${N.map((_,i)=>`<i class="${i<=k?'on':''}"></i>`).join('')}</div><div class="act">${b}<button data-k="${k-1}" ${k?'':'disabled'}>← 前へ</button><button data-k="${k+1}">${k<N.length-1?'次へ':'終わる'} →</button></div>`);
-const t=D.techs[0];show(null);
-return`<div class="enter"><h1>${late?'まだ調べられていません。':N.length?'今日はここまで。':'今日は、覚えることなし。'}</h1><p class="sub">${late?'新しい変化があっても、ここには出ていません。':N.length?`${md(D.night)}の朝までの分に、追いついています。`:'大きな変化はありません。いつもの道具のままで大丈夫。'}</p>${N.length?`<div class="pager"><button data-k="${N.length-1}">← 前へ</button>${N.length>1?'<button data-k="0">最初から見る</button>':''}</div>`:''}</div>${t?`<h2>今日の1技</h2><button class="item" data-t="tech" data-to="tech" data-tech="${esc(t.id)}">${esc(t.h)}</button>`:''}${staleAll().length?`<h2>変わったかもしれない話</h2>${staleAll().map(L=>`<button class="item" data-les="${L.id}">${esc(L.t)}</button>`).join('')}`:''}${D.past.length?`<h2>これまでの変化</h2>${D.past.map(item).join('')}`:''}`}
+show(null);
+return`<div class="enter"><p class="wznews">${late?'まだ調べられていません。':N.length?'今日の変化は、ここまで。':'今日は、覚えることなし。'}</p><p class="sub">${late?'新しい変化があっても、ここには出ていません。':N.length?`${md(D.night)}の朝までの分に、追いついています。`:'大きな変化はありません。いつもの道具のままで大丈夫。'}</p>${N.length?`<div class="pager"><button data-k="${N.length-1}">← 前へ</button>${N.length>1?'<button data-k="0">最初から見る</button>':''}</div>`:''}</div>${Waza.page()}${staleAll().length?`<h2>変わったかもしれない話</h2>${staleAll().map(L=>`<button class="item" data-les="${L.id}">${esc(L.t)}</button>`).join('')}`:''}${D.past.length?`<h2>これまでの変化</h2>${D.past.map(item).join('')}`:''}`}
 function bookPage(){
 const all=tab==='model'?D.cards.filter(isM):D.cards.filter(a=>g==='like'||inBook(a));
 if(!all.some(a=>a.id===sel))sel=(tab==='model'?list()[0]:D.picks.map(p=>all.find(a=>a.id===p.a)).find(Boolean)||all[0])?.id||'';
@@ -46,15 +46,15 @@ const genreList=()=>`<div class="gen">${[['','全部'],['like','いいね'],...O
 const learnPage=()=>({how:howPage,tech:techPage,exam:examPage,world:World.page})[side]();
 // 「技」は一覧から入る。tid は開いている技のID（空なら一覧）、tf は絞り込み
 const techAt=()=>D.techs.findIndex(x=>x.id===tid);
-const TF=[['','全部'],['yet','まだ'],['よかった','よかった'],['合わなかった','合わなかった'],...Object.entries(G)];
-const techIn=(x,f)=>!f||(f==='yet'?!x.verdict:x.verdict===f||x.g===f);
+const TF=[['','全部'],['try','試している'],['done','身についた'],['yet','まだ試していない'],['no','合わなかった'],...Object.entries(G)];
+const techIn=(x,f)=>!f||(f==='yet'?!Waza.st(x):Waza.st(x)===f||x.g===f);
 function techList(){show(null);if(!D.techs.length)return sideTabs()+'<h1>技はまだありません。</h1>';
 const F=TF.filter(f=>!f[0]||f[0]===tf||D.techs.some(x=>techIn(x,f[0]))),l=D.techs.filter(x=>techIn(x,tf));
-return`${sideTabs()}<p class="sub">そのまま貼って使える文。毎晩1つずつ増える。いま${D.techs.length}個。</p><div class="gen">${F.map(f=>`<button data-tf="${f[0]}" aria-pressed="${f[0]===tf}">${f[1]}</button>`).join('')}</div>
-${l.map(x=>{const a=by(x.a);return`<button class="item tech" data-tid="${esc(x.id)}"><small>${md(x.date)}　${esc(a?a.n:G[x.g]||'')}${x.verdict?`<b class="${x.verdict==='よかった'?'good':''}">${esc(x.verdict)}</b>`:''}</small>${esc(x.h)}<span>${esc(x.t)}</span></button>`}).join('')||'<p class="sub">ここに入る技は、まだありません。</p>'}`}
+return`${sideTabs()}<p class="sub">そのまま貼って使える文。毎晩、3つまで増える。いま${D.techs.length}個。</p><div class="gen">${F.map(f=>`<button data-tf="${f[0]}" aria-pressed="${f[0]===tf}">${f[1]}</button>`).join('')}</div>
+${l.map(x=>{const a=by(x.a);return`<button class="item tech" data-tid="${esc(x.id)}"><small>${md(x.date)}　${esc(a?a.n:G[x.g]||'')}${Waza.mark(x)}</small>${esc(x.h)}<span>${esc(x.t)}</span></button>`}).join('')||'<p class="sub">ここに入る技は、まだありません。</p>'}`}
 function techPage(){const tk=techAt(),x=D.techs[tk];if(!x)return techList();const a=by(x.a);show(a);
-return`${sideTabs()}<div class="enter"><button class="link" data-tid="">← 一覧へ</button><p class="sub" style="margin:0 0 6px">${md(x.date)}　${esc(a?a.n+' に':G[x.g]||'')}</p><h1>${esc(x.h)}</h1><pre>${esc(x.t)}</pre><button class="copy" data-copy>文をコピー</button><p class="sub">${esc(x.y)}</p>${x.src.length?`<p class="sub">出どころ　${links(x.src)}</p>`:''}</div>
-<div class="two">${['合わなかった','よかった'].map(w=>`<button data-r="${w}" class="${x.verdict===w?'hit':''}" aria-pressed="${x.verdict===w}">${w}</button>`).join('')}</div>${x.verdict?`<input class="why" maxlength="200" aria-label="理由" placeholder="理由（書かなくてもよい）" value="${esc(x.reason)}">`:''}
+return`${sideTabs()}<div class="enter"><button class="link" data-tid="">← 一覧へ</button><p class="sub" style="margin:0 0 6px">${md(x.date)}　${esc(a?a.n+' に':G[x.g]||'')}</p><h1>${esc(x.h)}</h1><pre>${esc(x.t)}</pre><button class="copy" data-copy>文をコピー</button><p class="sub">${esc(x.y)}</p>${x.src.length?`<p class="sub">出どころ　${links(x.src)}</p>`:''}${Waza.tryBtn(x)}</div>
+<div class="two">${[['合わなかった','合わなかった'],['よかった','使った']].map(([w,t])=>`<button data-r="${w}" class="${x.verdict===w?'hit':''}" aria-pressed="${x.verdict===w}">${t}</button>`).join('')}</div>${x.verdict?`<input class="why" maxlength="200" aria-label="理由" placeholder="理由（書かなくてもよい）" value="${esc(x.reason)}">`:''}
 <div class="pager"><button data-tk="1" ${tk>=D.techs.length-1?'disabled':''}>← 前の技</button><button data-tk="-1" ${tk<1?'disabled':''}>新しい技 →</button></div>`}
 function found(){const s=query.trim().toLowerCase(),name=a=>a.n.toLowerCase().includes(s);
 const h=s?D.cards.filter(a=>(a.n+' '+a.al+' '+a.by).toLowerCase().includes(s)).sort((a,b)=>name(b)-name(a)):[],w=s?D.terms.filter(t=>t.w.toLowerCase().includes(s)):[],n=s?[...D.news,...D.past].filter(x=>(x.h+x.t).toLowerCase().includes(s)):[];show(h[0]||by(w[0]?.a));
@@ -65,12 +65,12 @@ function settingsPage(){show(null);const c=store.config()||{url:'',key:''};
 return`<h1>設定</h1><p class="sub">${c.from==='daily'?'「俺の一日」の設定をそのまま使っています。何もしなくて大丈夫です。':'「俺の一日」と同じ URL と合言葉を入れます。'}</p><form><label for="cu">URL（Google Apps Script のウェブアプリ）</label><input id="cu" type="url" autocomplete="off" autocapitalize="none" value="${esc(c.url)}"><label for="ck">合言葉</label><input id="ck" type="password" autocomplete="off" value="${esc(c.key)}"><div class="two"><button type="submit">保存</button></div></form><p class="sub">URL と合言葉は、この端末の中にだけ保存されます。送信待ち：${store.pending()}件<br>読んだ話・試験・いいね・技の判定は、同じ設定を入れた端末どうしでそろいます。${store.synced()?`最後にそろえた時刻：${new Date(store.synced()).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:'まだそろえていません。'}</p>`}
 
 function view(){const at=tab==='settings'?'find':tab;scene.tab=at;scene.likes=D?[...D.cards.filter(x=>x.like).map(x=>'card:'+x.id),...[...D.news,...D.past].filter(x=>x.like).map(x=>'news:'+x.id)]:[];
-document.body.dataset.tab=at;const how=at==='tech'&&side==='how'&&D,ex=at==='tech'&&side==='exam'&&D,tl=at==='tech'&&side==='tech'&&D&&techAt()<0,wo=at==='tech'&&side==='world'&&D;document.body.dataset.how=wo?World.how():ex||tl?'read':how?les?'read':'list':'';$('#stars').innerHTML=how&&!les?starMap():'';document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
+document.body.dataset.tab=at;const how=at==='tech'&&side==='how'&&D,ex=at==='tech'&&side==='exam'&&D,tl=at==='tech'&&side==='tech'&&D&&techAt()<0,wo=at==='tech'&&side==='world'&&D;document.body.dataset.how=wo?World.how():Waza.on()?'wz':ex||tl?'read':how?les?'read':'list':'';$('#stars').innerHTML=how&&!les?starMap():'';document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
 $('#n').innerHTML=`<i style="transform:translateX(${TABS.findIndex(t=>t[0]===at)*100}%)"></i>`+TABS.map(t=>`<button data-t="${t[0]}" ${t[0]===at?'aria-current="page"':''}>${t[1]}</button>`).join('');
 $('#where').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(new Date())+'　'+(how?`星 ${store.learned().length}／${LESSONS.length}`:ex?'試験':wo?World.where():tl?'技':CAM[at][3]);
 const n=store.pending(),msg=[note,D&&isLate()?`${D.night?md(D.night)+'から、':''}夜の調べ物が動いていません。`:'',D&&err&&err!=='config'?ERR[err]||ERR.offline:'',n&&err?`送信待ち ${n}件`:''].filter(Boolean).join('　');
 const page=tab==='settings'?settingsPage():!D?(show(null),err?`<h1>${err==='config'?'つなぎ先がありません':'読めませんでした'}</h1><p>${ERR[err]||ERR.offline}</p><button class="link" data-t="settings">設定をひらく</button>`:'<h1>読み込み中</h1>'):{today:todayPage,book:bookPage,model:bookPage,tech:learnPage,find:findPage}[tab]();
-v.innerHTML=(msg?`<p class="badge" role="status">${esc(msg)}</p>`:'')+page;World.draw(wo);
+v.innerHTML=(msg?`<p class="badge" role="status">${esc(msg)}</p>`:'')+page;World.draw(wo);Waza.draw();
 // 登場の動きは、別の画面に移った時だけ。いいねや読み直しでは出直さない
 const at2=[tab,k,open,tid,!!D,side,les,World.key()].join();if(at2===shown)v.querySelectorAll('.enter').forEach(x=>x.classList.remove('enter'));shown=at2;redraw()}
 const typing=()=>v.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
@@ -85,7 +85,7 @@ const copy=(t,b)=>navigator.clipboard.writeText(t).then(()=>{b.textContent='コ�
 const top_=smooth=>scrollTo({top:0,behavior:smooth&&!still?'smooth':'auto'});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-if(World.click(d,b)||learnClick(d,b)||examClick(d,b))return;
+if(Waza.click(d,b)||World.click(d,b)||learnClick(d,b)||examClick(d,b))return;
 if(d.like){const on=b.getAttribute('aria-pressed')!=='true';if(on){const q=b.getBoundingClientRect();born[d.like+':'+d.id]={t:performance.now(),x:q.x+11,y:q.y+q.height/2}}store.like(d.like,d.id,on);send()}
 else if(b.id==='theme'){store.theme(store.theme()==='dark'?'light':'dark');document.documentElement.dataset.theme=store.theme();b.textContent=store.theme()==='dark'?'明るくする':'暗くする';recolor();redraw();World.fit()}
 else if(d.t){stopFig();les='';side=d.to||'how';tid=d.tech||'';tab=d.t;more=pick=false;open=vs='';view();top_()}
