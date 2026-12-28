@@ -87,7 +87,7 @@ const top_=smooth=>scrollTo({top:0,behavior:smooth&&!still?'smooth':'auto'});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
 if(World.click(d,b)||learnClick(d,b)||examClick(d,b))return;
 if(d.like){const on=b.getAttribute('aria-pressed')!=='true';if(on){const q=b.getBoundingClientRect();born[d.like+':'+d.id]={t:performance.now(),x:q.x+11,y:q.y+q.height/2}}store.like(d.like,d.id,on);send()}
-else if(b.id==='theme'){store.theme(store.theme()==='dark'?'light':'dark');document.documentElement.dataset.theme=store.theme();b.textContent=store.theme()==='dark'?'明るくする':'暗くする';recolor();redraw()}
+else if(b.id==='theme'){store.theme(store.theme()==='dark'?'light':'dark');document.documentElement.dataset.theme=store.theme();b.textContent=store.theme()==='dark'?'明るくする':'暗くする';recolor();redraw();World.fit()}
 else if(d.t){stopFig();les='';side=d.to||'how';tid=d.tech||'';tab=d.t;more=pick=false;open=vs='';view();top_()}
 else if(d.k){k=+d.k;more=false;view();top_()}
 else if(d.n){open=d.n;tab='today';more=false;view();top_()}
@@ -106,7 +106,7 @@ else if(d.r){const x=D.techs[techAt()];store.judge(x.id,x.verdict===d.r?'':d.r,x
 else if('copy'in d)copy(D.techs[techAt()].t,b)});
 v.addEventListener('input',e=>{if(examInput(e))return;if(e.target.matches('.q')){query=e.target.value;$('#r').innerHTML=found()}});
 v.addEventListener('change',e=>{if(e.target.matches('.why')){const x=D.techs[techAt()];store.judge(x.id,x.verdict,e.target.value);send()}});
-v.addEventListener('submit',e=>{e.preventDefault();if(examSubmit(e.target))return;store.setConfig({url:$('#cu').value,key:$('#ck').value});document.activeElement.blur();tab='today';err='';view();load()});
+v.addEventListener('submit',e=>{e.preventDefault();if(World.submit(e.target)||examSubmit(e.target))return;store.setConfig({url:$('#cu').value,key:$('#ck').value});document.activeElement.blur();tab='today';err='';view();load()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load();else if(soon)share()});addEventListener('online',load);
 scene.onTurn=turn;document.documentElement.dataset.theme=store.theme();recolor();view();startScene();
 if(store.config())load();else{err='config';view()}

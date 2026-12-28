@@ -145,6 +145,8 @@ function createStore(env) {
     learned: function (id) { var l = get('learned') || []; if (id && l.indexOf(id) < 0) { l = l.concat([id]); try { save('learned', l); } catch (e) {} } return l; },
     // 「効く・効かない」で当てた答え。この端末だけのもので、同期しない。
     guess: function (v) { if (v) keep('guess', v); return get('guess'); },
+    // 「自分の地図」。この端末だけのもので、同期しない。
+    map: function (v) { if (v) keep('map', v); return get('map'); },
     // 「試験」の問題と結果。
     exam: function (v) { if (v) save('exam', v); return get('exam'); },
     // 読んだ話か試験が変わるたびに onMark（画面が入れる）を呼ぶ。

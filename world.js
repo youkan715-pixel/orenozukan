@@ -3,6 +3,8 @@
 const World=(()=>{
 const TAG={say:'会社の説明',out:'外の人の分析',news:'記事で確認',me:'推論'},tag=k=>`<span class="tag ${k==='me'?'g':''}">${TAG[k]}</span>`;
 const FIL=[['','全部'],['jp','日本'],['w','海外'],['re','やり直した']];
+// 「企業」のほかのページ。どちらも page・at・open・ring・draw・click を持つ
+const PAGE={kiku:Kiku,map:Chizu};
 let sub='co',id='',C=null,after=1,at=0,dug=1,eye=0,mv=0,fil='',pick=false,two=[],listY=0;
 const all=()=>D?.cos||[],find=()=>all().find(c=>c.id===id)||null;
 const link=(k,t)=>`<a href="${esc(C.src[k][0])}" target="_blank" rel="noreferrer">${esc(t)}</a>`;
@@ -34,19 +36,20 @@ const one=()=>`<div class="enter lesson"><div>${seg(['前','いま'],after,'afte
 <h2>自分に移すなら</h2>${seg(C.move.map(m=>m[0]),mv,'mv')}<div id="mv">${moves()}</div>
 <h2>まだ分からないこと</h2><ul class="un">${C.unk.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
 <h2>出どころ</h2><p class="sub">${Object.keys(C.src).map(k=>link(k,C.src[k][1])).join('・')}<br>${md(C.day)}に確かめた。</p><div class="act"><button data-go="">← 企業の一覧へ</button><button data-go="${esc(all()[(all().indexOf(C)+1)%all().length].id)}">次の会社 →</button></div>`;
-const tabs=()=>`${sideTabs()}<div class="gen sub2">${[['co','企業'],['kiku','効く・効かない']].map(x=>`<button data-sub="${x[0]}" aria-pressed="${sub===x[0]}">${x[1]}</button>`).join('')}</div>`;
+const tabs=()=>`${sideTabs()}<div class="gen sub2">${[['co','企業'],['kiku','効く・効かない'],['map','自分の地図']].map(x=>`<button data-sub="${x[0]}" aria-pressed="${sub===x[0]}">${x[1]}</button>`).join('')}</div>`;
 const inF=c=>!fil||(fil==='jp'?c.jp:fil==='w'?!c.jp:c.re);
 const cmp=()=>{const[a,b]=two.map(i=>all().find(c=>c.id===i)),row=(k,f)=>`<tr class="k"><td colspan="2">${k}</td></tr><tr><td>${f(a)}</td><td>${f(b)}</td></tr>`,ey=(c,n)=>esc(c.eye.find(e=>e[0]===n)[1]);
 return`<h2>2社を比べる</h2><table class="cmp"><thead><tr><th scope="col">${esc(a.name)}</th><th scope="col">${esc(b.name)}</th></tr></thead><tbody>${row('何をした',c=>esc(c.one))}${row('人がする工程（前 → いま）',c=>`<b>${men(c,0)} → ${men(c,1)}</b>／${c.steps.length}`)}${row('いちばん大きな効果',c=>`${esc(c.nums[0].v.map(x=>x.join(' ')).join('、'))}<br><small class="sub">${c.nums[0].c.length?`期間・件数・比べ方のうち、書かれているのは${c.nums[0].c.filter(Boolean).length}つ`:'決算などの数字'}</small>`)}${row('お金',c=>ey(c,'お金'))}${row('危険',c=>ey(c,'危険'))}</tbody></table><div class="act"><button data-go="${esc(a.id)}">${esc(a.name)}へ →</button><button data-go="${esc(b.id)}">${esc(b.name)}へ →</button></div>`};
 const list=()=>{const l=all();two=two.filter(i=>l.some(c=>c.id===i));const on=two.length===2;
 if(!l.length)return`${tabs()}<p class="sub">会社の話は、まだ届いていません。つながる所で開き直すと出ます。</p>`;
 return`${tabs()}<p class="sub">${pick?`比べたい会社を2つ選ぶ。${two.length?'あと1つ。':''}`:`有名な会社が、AIで何を変え、本当に効いたのか。いま${l.length}社。`}</p><div class="heat">${FIL.map(f=>`<button data-fil="${f[0]}" aria-pressed="${fil===f[0]}">${f[1]}</button>`).join('')}<button data-pick style="margin-left:auto">${pick||on?'やめる':'2社を比べる'}</button></div>${on?cmp()+'<h2>ほかの会社</h2>':''}${l.filter(inF).map(c=>{const s=two.includes(c.id),p=esc(c.place.split('・')[0]);return`<button class="les co" data-co="${esc(c.id)}" ${pick?`aria-pressed="${s}"`:''}><span>${esc(c.name)}<em>${esc(c.h)}</em></span><small class="${s?'on':''}">${s?'選んだ':p+(c.re?'<br>やり直した':'')}</small></button>`}).join('')||'<p class="sub">ここに入る会社は、まだありません。</p>'}${D.coBad?`<p class="note">ほかに${D.coBad}社、書き方がこわれていて出せない会社があります。</p>`:''}`};
-const open=i=>{id=i;Kiku.open('');after=dug=1;eye=mv=0;at=find()?.at||0;pick=false};
+const open=i=>{id=i;Kiku.open('');Chizu.open();after=dug=1;eye=mv=0;at=find()?.at||0;pick=false};
 // いまの画面が「世界」でない時は wo が空。上の題と輪を片づける
-const draw=wo=>{C=wo&&sub==='co'?find():null;$('#hd').innerHTML=C?`<button class="link" data-go="">← 一覧へ</button><p class="sub">${esc(C.name)}　${esc(C.place)}</p><h1>${esc(C.h)}</h1>`:'';ring();if(wo&&sub==='kiku')Kiku.draw(tabs())};
+const draw=wo=>{C=wo&&sub==='co'?find():null;$('#hd').innerHTML=C?`<button class="link" data-go="">← 一覧へ</button><p class="sub">${esc(C.name)}　${esc(C.place)}</p><h1>${esc(C.h)}</h1>`:'';ring();if(wo&&sub!=='co')PAGE[sub].draw(tabs())};
 function click(d,b){if(tab!=='tech'||side!=='world')return false;
 if(d.sub){sub=d.sub;open('');view();scrollTo(0,0);return true}
-if(sub==='kiku')return Kiku.click(d,b);
+if(d.kiku){sub='kiku';open('');Kiku.open(d.kiku);view();scrollTo(0,0);return true}
+if(sub!=='co')return PAGE[sub].click(d,b);
 if('go'in d||(d.co&&!pick)){const i=d.go??d.co;if(!id)listY=scrollY;open(i);view();scrollTo(0,i?0:listY)}
 else if(d.co){two=two.includes(d.co)?two.filter(x=>x!==d.co):[...two,d.co];if(two.length===2)pick=false;view();if(two.length===2)scrollTo(0,0)}
 else if('pick'in d){pick=!(pick||two.length===2);two=[];view()}
@@ -60,8 +63,10 @@ else if('copy'in d)copy(C.move[mv][2],b);
 else return false;
 return true}
 // ここは app.js より先に動くので、app.js の $ などはまだ使えない
-document.querySelector('#ring').addEventListener('pointerdown',e=>e.stopPropagation());addEventListener('resize',()=>{if(C)ring();else if(document.body.dataset.how==='kiku')Kiku.ring()});
+document.querySelector('#ring').addEventListener('pointerdown',e=>e.stopPropagation());
+// 幅や明るさが変わった時に、いま出ている図を描き直す
+const fit=()=>{if(C)ring();else if(PAGE[document.body.dataset.how])PAGE[sub].ring()};addEventListener('resize',fit);
 // how は図の場所の使い方（world.css の data-how）、where は上の題、key は「別の画面に移ったか」を見分ける印
-const now=()=>sub==='kiku'?Kiku.at():find();
-return{page:()=>{if(sub==='kiku')return Kiku.page();C=find();return C?one():list()},open,draw,click,
-how:()=>sub==='kiku'?now()?'kiku1':'kiku':now()?'one':'read',where:()=>sub==='kiku'?'効く・効かない':now()?'世界・企業':'世界',key:()=>sub+(now()?.id||'')}})();
+const now=()=>sub==='co'?find():PAGE[sub].at();
+return{page:()=>{if(sub!=='co')return PAGE[sub].page();C=find();return C?one():list()},open,draw,click,fit,submit:f=>{if(!f.matches('.own'))return false;Chizu.submit(f);return true},
+how:()=>sub==='co'?now()?'one':'read':sub+(now()?'1':''),where:()=>({kiku:'効く・効かない',map:'自分の地図'})[sub]||(now()?'世界・企業':'世界'),key:()=>sub+(now()?.id||now()||'')}})();
