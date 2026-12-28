@@ -43,7 +43,7 @@ ${tab==='model'?makersList():genreList()}`}
 const line=a=>`<button class="row ${a.off?'off':''}" data-s="${esc(a.id)}" aria-current="${a.id===sel}">${mini(a)}<span><b>${esc(a.n)}</b><small>${tab==='model'?a.pt?'総合評価 '+a.pt:esc(G[a.g]):esc(a.by)}</small></span><small>${OFF[a.off]}</small></button>`;
 const makersList=()=>`<h2>会社ごとのモデル</h2>${makers().map(x=>{const o=wide.has(x.by);return`<button class="maker" data-maker="${esc(x.by)}" aria-expanded="${o}"><b>${esc(x.by)}</b><small>${x.l.length}つ${x.top?'・最高 '+x.top:''}</small></button>${o?x.l.map(line).join(''):''}`}).join('')}`;
 const genreList=()=>`<div class="gen">${[['','全部'],['like','いいね'],...Object.entries(G)].map(x=>`<button data-g="${x[0]}" aria-pressed="${x[0]===g}">${x[1]}</button>`).join('')}</div>${g==='like'||pick?'':`<div class="best">${D.picks.filter(x=>!g||x.g===g).map(x=>`<button data-o="${esc(x.a)}"><small>${esc(x.w)}</small><b>${esc(by(x.a).n)}</b><span>${esc(x.y)}</span></button>`).join('')}</div>`}${list().map(line).join('')||'<p class="sub">いいねしたAIが、ここに集まります。</p>'}`;
-const learnPage=()=>({how:howPage,tech:techPage,exam:examPage})[side]();
+const learnPage=()=>({how:howPage,tech:techPage,exam:examPage,world:World.page})[side]();
 // 「技」は一覧から入る。tid は開いている技のID（空なら一覧）、tf は絞り込み
 const techAt=()=>D.techs.findIndex(x=>x.id===tid);
 const TF=[['','全部'],['yet','まだ'],['よかった','よかった'],['合わなかった','合わなかった'],...Object.entries(G)];
@@ -65,14 +65,14 @@ function settingsPage(){show(null);const c=store.config()||{url:'',key:''};
 return`<h1>設定</h1><p class="sub">${c.from==='daily'?'「俺の一日」の設定をそのまま使っています。何もしなくて大丈夫です。':'「俺の一日」と同じ URL と合言葉を入れます。'}</p><form><label for="cu">URL（Google Apps Script のウェブアプリ）</label><input id="cu" type="url" autocomplete="off" autocapitalize="none" value="${esc(c.url)}"><label for="ck">合言葉</label><input id="ck" type="password" autocomplete="off" value="${esc(c.key)}"><div class="two"><button type="submit">保存</button></div></form><p class="sub">URL と合言葉は、この端末の中にだけ保存されます。送信待ち：${store.pending()}件<br>読んだ話・試験・いいね・技の判定は、同じ設定を入れた端末どうしでそろいます。${store.synced()?`最後にそろえた時刻：${new Date(store.synced()).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:'まだそろえていません。'}</p>`}
 
 function view(){const at=tab==='settings'?'find':tab;scene.tab=at;scene.likes=D?[...D.cards.filter(x=>x.like).map(x=>'card:'+x.id),...[...D.news,...D.past].filter(x=>x.like).map(x=>'news:'+x.id)]:[];
-document.body.dataset.tab=at;const how=at==='tech'&&side==='how'&&D,ex=at==='tech'&&side==='exam'&&D,tl=at==='tech'&&side==='tech'&&D&&techAt()<0;document.body.dataset.how=ex||tl?'read':how?les?'read':'list':'';$('#stars').innerHTML=how&&!les?starMap():'';document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
+document.body.dataset.tab=at;const how=at==='tech'&&side==='how'&&D,ex=at==='tech'&&side==='exam'&&D,tl=at==='tech'&&side==='tech'&&D&&techAt()<0,wo=at==='tech'&&side==='world'&&D;document.body.dataset.how=wo?World.at()?'one':'read':ex||tl?'read':how?les?'read':'list':'';$('#stars').innerHTML=how&&!les?starMap():'';document.documentElement.dataset.theme=store.theme();$('#theme').textContent=store.theme()==='dark'?'明るくする':'暗くする';
 $('#n').innerHTML=`<i style="transform:translateX(${TABS.findIndex(t=>t[0]===at)*100}%)"></i>`+TABS.map(t=>`<button data-t="${t[0]}" ${t[0]===at?'aria-current="page"':''}>${t[1]}</button>`).join('');
-$('#where').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(new Date())+'　'+(how?`星 ${store.learned().length}／${LESSONS.length}`:ex?'試験':tl?'技':CAM[at][3]);
+$('#where').textContent=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',weekday:'short',timeZone:'Asia/Tokyo'}).format(new Date())+'　'+(how?`星 ${store.learned().length}／${LESSONS.length}`:ex?'試験':wo?World.at()?'世界・企業':'世界':tl?'技':CAM[at][3]);
 const n=store.pending(),msg=[note,D&&isLate()?`${D.night?md(D.night)+'から、':''}夜の調べ物が動いていません。`:'',D&&err&&err!=='config'?ERR[err]||ERR.offline:'',n&&err?`送信待ち ${n}件`:''].filter(Boolean).join('　');
 const page=tab==='settings'?settingsPage():!D?(show(null),err?`<h1>${err==='config'?'つなぎ先がありません':'読めませんでした'}</h1><p>${ERR[err]||ERR.offline}</p><button class="link" data-t="settings">設定をひらく</button>`:'<h1>読み込み中</h1>'):{today:todayPage,book:bookPage,model:bookPage,tech:learnPage,find:findPage}[tab]();
-v.innerHTML=(msg?`<p class="badge" role="status">${esc(msg)}</p>`:'')+page;
+v.innerHTML=(msg?`<p class="badge" role="status">${esc(msg)}</p>`:'')+page;World.draw(wo);
 // 登場の動きは、別の画面に移った時だけ。いいねや読み直しでは出直さない
-const at2=[tab,k,open,tid,!!D,side,les].join();if(at2===shown)v.querySelectorAll('.enter').forEach(x=>x.classList.remove('enter'));shown=at2;redraw()}
+const at2=[tab,k,open,tid,!!D,side,les,World.at()?.id].join();if(at2===shown)v.querySelectorAll('.enter').forEach(x=>x.classList.remove('enter'));shown=at2;redraw()}
 const typing=()=>v.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
 const sync=()=>{D=store.data();if(!typing())view()};
 function load(){return store.load().then(r=>{const before=D?.night;err=r.error||'';note=r.refused?ERR[r.refused]:'';D=store.data();if(D&&D.night!==before)k=0;sync();if(!err)share()})}
@@ -85,7 +85,7 @@ const copy=(t,b)=>navigator.clipboard.writeText(t).then(()=>{b.textContent='コ�
 const top_=smooth=>scrollTo({top:0,behavior:smooth&&!still?'smooth':'auto'});
 
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-if(learnClick(d,b)||examClick(d,b))return;
+if(World.click(d,b)||learnClick(d,b)||examClick(d,b))return;
 if(d.like){const on=b.getAttribute('aria-pressed')!=='true';if(on){const q=b.getBoundingClientRect();born[d.like+':'+d.id]={t:performance.now(),x:q.x+11,y:q.y+q.height/2}}store.like(d.like,d.id,on);send()}
 else if(b.id==='theme'){store.theme(store.theme()==='dark'?'light':'dark');document.documentElement.dataset.theme=store.theme();b.textContent=store.theme()==='dark'?'明るくする':'暗くする';recolor();redraw()}
 else if(d.t){stopFig();les='';side=d.to||'how';tid=d.tech||'';tab=d.t;more=pick=false;open=vs='';view();top_()}

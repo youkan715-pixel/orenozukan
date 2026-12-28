@@ -126,7 +126,7 @@ const toLessons=(text,max=1,how='')=>{const own=LESSONS.filter(x=>x.id===how),l=
 const STAR=[[8,62],[17,38],[30,24],[40,44],[33,70],[52,78],[56,52],[66,30],[80,18],[91,36],[84,60],[72,72]],WIRE=[[0,1,2,3,4,5,6,7,8,9,10,11,6],[3,6]];
 function starMap(){const done=store.learned(),P=STAR.map(([x,y])=>[x*3.6,y*2.3]),on=i=>done.includes(LESSONS[i].id);
 return`<svg viewBox="0 0 360 230" role="img" aria-label="12話のうち${done.length}話を読み終えた">${WIRE.flatMap(w=>w.slice(1).map((b,i)=>[w[i],b])).map(([a,b])=>`<line x1="${P[a][0]}" y1="${P[a][1]}" x2="${P[b][0]}" y2="${P[b][1]}" class="${on(a)&&on(b)?'on':''}"/>`).join('')}${P.map(([x,y],i)=>on(i)?`<path class="on" d="M${x} ${y-11}L${x+2.4} ${y-2.4}L${x+11} ${y}L${x+2.4} ${y+2.4}L${x} ${y+11}L${x-2.4} ${y+2.4}L${x-11} ${y}L${x-2.4} ${y-2.4}Z"/>`:`<circle cx="${x}" cy="${y}" r="3.4"/>`).join('')}</svg>`}
-const sideTabs=()=>`<div class="gen">${[['how','しくみ'],['tech','技'],['exam','試験']].map(x=>`<button data-side="${x[0]}" aria-pressed="${side===x[0]}">${x[1]}</button>`).join('')}</div>`;
+const sideTabs=()=>`<div class="gen">${[['how','しくみ'],['tech','技'],['exam','試験'],['world','世界']].map(x=>`<button data-side="${x[0]}" aria-pressed="${side===x[0]}">${x[1]}</button>`).join('')}</div>`;
 // 夜の自動が「変わったかも」と付けた所。話を直した日（day）より後に見つかったものだけ
 const staleOf=(list,L)=>(list||[]).filter(x=>x.how===L.id&&x.st===1&&x.found>L.day);
 const stale=L=>staleOf(D?.watch,L),staleAll=()=>LESSONS.filter(L=>stale(L).length);
@@ -150,7 +150,7 @@ function lessonPage(L){const next=LESSONS[LESSONS.indexOf(L)+1];return`<div clas
 // app.js のクリックから呼ばれる。自分の担当なら true
 function learnClick(d,b){
 if(d.fig){FX[lesson().fig].act(fs,d.fig);drawFig();return true}
-if(d.side){stopFig();side=d.side;les=tid='';view();top_();return true}
+if(d.side){stopFig();World.open('');side=d.side;les=tid='';view();top_();return true}
 if('les'in d){stopFig();if(d.les){from=tab==='tech'?'':tab;tab='tech';side='how'}else if(from)tab=from;les=d.les;deep=false;ans=-1;fs=les?FX[lesson().fig].init():{};view();top_();return true}
 if('deep'in d){deep=!deep;stopFig();view();return true}
 if(d.quiz){const L=lesson();ans=+d.quiz;if(ans===L.quiz.ok)store.learned(L.id);$('#quiz').innerHTML=quizHtml(L);return true}
